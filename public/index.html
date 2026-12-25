@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Match Analyzer — Local ATS &amp; Skill Gap Checker</title>
+  <meta name="description" content="Compare resumes against job descriptions locally with compatibility scores, skill gap diagnostics, ATS checks, and actionable recommendations." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 17l4.5 4.5L23 11' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="Resume Match Analyzer Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Resume Match Analyzer</strong>
+          <small>Local &middot; Privacy-first ATS scoring</small>
+        </span>
+      </a>
+
+      <nav class="topbar-actions" aria-label="Toolbar actions">
+        <div class="sample-menu">
+          <label for="sampleSelect" class="sr-only">Load sample pair</label>
+          <select id="sampleSelect" class="select-input" title="Load a realistic sample resume and job description">
+            <option value="">Load sample&hellip;</option>
+            <option value="fullstack">Full-Stack Engineer</option>
+            <option value="ml">ML / AI Engineer</option>
+            <option value="frontend">Senior Frontend Engineer</option>
+          </select>
+        </div>
+
+        <button type="button" id="historyBtn" class="btn btn-ghost" aria-haspopup="dialog" aria-controls="historyDrawer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l4 2" />
+          </svg>
+          <span>History</span>
+          <span id="historyCount" class="badge-count hidden">0</span>
+        </button>
+
+        <button type="button" id="themeToggle" class="btn btn-icon" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container main-content">
+    <section class="intro-band">
+      <div>
+        <div class="eyebrow">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          Deterministic NLP &middot; Zero data leaves your machine
+        </div>
+        <h1>Know how closely your resume matches the role before you apply.</h1>
+        <p class="intro-subtitle">
+          Upload or paste your resume alongside a target job description to uncover compatibility scores, missing required skills, ATS readiness issues, and prioritized improvements.
+        </p>
+      </div>
+    </section>
+
+    <div id="alertBanner" class="alert hidden" role="alert" aria-live="polite"></div>
+
+    <!-- Input Workspace -->
+    <section class="workspace-grid" aria-label="Resume and job description inputs">
+      <div class="panel input-panel" data-dropzone="resume">
+        <div class="panel-header">
+          <div>
+            <h2>Resume</h2>
+            <p class="panel-hint">Paste text or drop .txt, .md, .docx, or text-based .pdf</p>
+          </div>
+          <div class="panel-header-actions">
+            <label class="btn btn-secondary btn-sm file-trigger">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Upload
+              <input id="resumeFile" type="file" accept=".txt,.md,.csv,.docx,.pdf" hidden />
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearResumeBtn">Clear</button>
+          </div>
+        </div>
+        <textarea
+          id="resumeInput"
+          class="text-input"
+          spellcheck="false"
+          placeholder="Paste your full resume here (include Summary, Experience with dates, Skills, Education, and metrics)..."
+          aria-label="Resume text"
+        ></textarea>
+        <div class="panel-footer">
+          <span id="resumeMeta" class="meta-text">0 words &middot; 0 chars</span>
+          <span id="resumeUploadNote" class="upload-note"></span>
+        </div>
+      </div>
+
+      <div class="panel input-panel" data-dropzone="jd">
+        <div class="panel-header">
+          <div>
+            <h2>Job Description</h2>
+            <p class="panel-hint">Paste the role posting or upload a saved file</p>
+          </div>
+          <div class="panel-header-actions">
+            <label class="btn btn-secondary btn-sm file-trigger">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Upload
+              <input id="jdFile" type="file" accept=".txt,.md,.csv,.docx,.pdf" hidden />
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearJdBtn">Clear</button>
+          </div>
+        </div>
+        <textarea
+          id="jdInput"
+          class="text-input"
+          spellcheck="false"
+          placeholder="Paste the job description here (responsibilities, required qualifications, preferred skills, years of experience)..."
+          aria-label="Job description text"
+        ></textarea>
+        <div class="panel-footer">
+          <span id="jdMeta" class="meta-text">0 words &middot; 0 chars</span>
+          <span id="jdUploadNote" class="upload-note"></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="analyze-bar">
+      <div class="analyze-bar-left">
+        <button type="button" id="swapBtn" class="btn btn-ghost btn-sm" title="Swap resume and job description text">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12m0 0l4-4m-4 4l-4-4" />
+          </svg>
+          Swap inputs
+        </button>
+        <span class="shortcut-hint">Shortcut: <kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+      </div>
+
+      <button type="button" id="analyzeBtn" class="btn btn-primary btn-lg">
+        <span class="btn-spinner hidden" aria-hidden="true"></span>
+        <svg class="btn-icon-lead" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <span id="analyzeBtnLabel">Analyze Match</span>
+      </button>
+    </div>
+
+    <!-- Results Section -->
+    <section id="resultsSection" class="results-section hidden" aria-label="Analysis results">
+      <div class="results-header">
+        <div>
+          <h2>Match Report</h2>
+          <p id="reportTimestamp" class="meta-text"></p>
+        </div>
+        <div class="export-actions">
+          <button type="button" id="exportMdBtn" class="btn btn-secondary btn-sm">Export Markdown</button>
+          <button type="button" id="exportJsonBtn" class="btn btn-secondary btn-sm">Export JSON</button>
+          <button type="button" id="printBtn" class="btn btn-secondary btn-sm">Print / PDF</button>
+        </div>
+      </div>
+
+      <!-- Score Summary Hero -->
+      <div class="panel score-hero">
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 180 180" role="img" aria-label="Overall compatibility score">
+            <circle class="gauge-track" cx="90" cy="90" r="76" stroke-width="14" fill="none" />
+            <circle id="gaugeProgress" class="gauge-progress" cx="90" cy="90" r="76" stroke-width="14" fill="none" stroke-linecap="round" transform="rotate(-90 90 90)" />
+          </svg>
+          <div class="gauge-center">
+            <span id="overallScoreValue" class="gauge-score">0</span>
+            <span class="gauge-sub">/ 100</span>
+            <span id="gradeBadge" class="grade-pill">–</span>
+          </div>
+        </div>
+
+        <div class="score-details">
+          <div class="verdict-row">
+            <h3 id="verdictTitle">—</h3>
+            <span id="expStatusPill" class="status-pill">—</span>
+          </div>
+          <p id="verdictSummary" class="verdict-summary"></p>
+
+          <div class="subscore-grid" id="subscoreGrid"></div>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <!-- Tabs -->
+      <div class="panel tabs-panel">
+        <div class="tablist" role="tablist" aria-label="Detailed report sections">
+          <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-skills" id="tabBtn-skills" data-tab="skills">Skills &amp; Gaps</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-actions" id="tabBtn-actions" data-tab="actions">Action Plan</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-ats" id="tabBtn-ats" data-tab="ats">ATS Audit</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-keywords" id="tabBtn-keywords" data-tab="keywords">Keywords</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-highlight" id="tabBtn-highlight" data-tab="highlight">Highlighter</button>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-skills" aria-labelledby="tabBtn-skills"></div>
+        <div class="tab-content hidden" role="tabpanel" id="tab-actions" aria-labelledby="tabBtn-actions"></div>
+        <div class="tab-content hidden" role="tabpanel" id="tab-ats" aria-labelledby="tabBtn-ats"></div>
+        <div class="tab-content hidden" role="tabpanel" id="tab-keywords" aria-labelledby="tabBtn-keywords"></div>
+        <div class="tab-content hidden" role="tabpanel" id="tab-highlight" aria-labelledby="tabBtn-highlight"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Resume Match Analyzer &middot; MIT Licensed Open Source</span>
+      <span>Built with Python stdlib &amp; vanilla web technologies &middot; Runs 100% locally</span>
+    </div>
+  </footer>
+
+  <!-- History Drawer -->
+  <div id="historyBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="historyDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="drawer-header">
+      <h2 id="historyTitle">Recent Analyses</h2>
+      <div class="drawer-header-actions">
+        <button type="button" id="clearHistoryBtn" class="btn btn-ghost btn-sm">Clear all</button>
+        <button type="button" id="closeHistoryBtn" class="btn btn-icon" aria-label="Close history">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="historyList" class="drawer-body"></div>
+  </aside>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+
